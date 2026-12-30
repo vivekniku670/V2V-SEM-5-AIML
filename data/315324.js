@@ -9,7 +9,7 @@ window.MSBTE_DATA.subjects["315324"] = {
   name: "Advanced Database Management System",
   icon: "🗄️",
   accent: "#0d9488",
-  examPattern: "70 Marks Theory (3 Hrs) • 0 PYQs in NotebookLM • 2 Pre-Generated 70M Practice Papers",
+  examPattern: "70 Marks Theory (3 Hrs) • 2 Practice Papers",
 
   videos: [
     { id: "adb_maha", title: "ADBMS Full Maha Revision", url: "https://www.youtube.com/watch?v=rKwrA2HNprE", duration: "Full", kind: "Maha Revision", scope: "All 5 Units" },
@@ -372,7 +372,7 @@ window.MSBTE_DATA.subjects["315324"] = {
       id: "adb_p1",
       type: "practice",
       title: "Practice Paper 1 (MSBTE 70M Pattern)",
-      subtitle: "Pre-generated from Super 25 & Unitwise VVIMP Bank",
+      subtitle: "70 Marks Model Paper • Super 25 & Unitwise IMPs",
       questions: [
         { id: "adb_p1_q1a", qGroup: "Q.1", label: "Q.1 (a)", marks: 2, unit: "U1", topicId: "adb_u1_t3", prompt: "What is concurrency control and explain its need?", answer: ["Concurrency control manages simultaneous transactions to prevent lost updates/conflicts and ensure serializability."], video: { url: "https://www.youtube.com/watch?v=dYBryJX6-2A", label: "Unit / Exam-Special Lecture", match: "unit" } },
         { id: "adb_p1_q1b", qGroup: "Q.1", label: "Q.1 (b)", marks: 2, unit: "U2", topicId: "adb_u2_t3", prompt: "What is DDBMS? Write any two benefits.", answer: ["DDBMS manages geographically distributed databases transparently.", "Benefits: Local autonomy, higher reliability/availability."], video: { url: "https://www.youtube.com/watch?v=hoh8Q9z9iTk", label: "Unit / Exam-Special Lecture", match: "unit" } },

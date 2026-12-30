@@ -470,7 +470,7 @@ window.MSBTE_DATA.subjects["315330"] = {
       id: "ama-prac-1",
       type: "practice",
       title: "Practice Paper 1 (MSBTE 70M Pattern)",
-      subtitle: "Pre-generated from Super 25 & AMA IMPs (Agents, Search, Bayes, ML)",
+      subtitle: "70 Marks Model Paper • Agents, Search, Bayes & ML",
       questions: [
         {
           id: "ama-p1-q1a",
@@ -584,7 +584,7 @@ window.MSBTE_DATA.subjects["315330"] = {
       id: "ama-prac-2",
       type: "practice",
       title: "Practice Paper 2 (MSBTE 70M Pattern)",
-      subtitle: "Pre-generated from Super 25 & AMA IMPs (Heuristics, Logic, Clustering, Errors)",
+      subtitle: "70 Marks Model Paper • Heuristics, Logic, Clustering & Errors",
       questions: [
         {
           id: "ama-p2-q1a",

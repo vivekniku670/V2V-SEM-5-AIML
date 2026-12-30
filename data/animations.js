@@ -1,8 +1,7 @@
 /* ==========================================================================
-   Manim Animation Registry (24 Videos) + Rich 10th-Grade Lesson Enricher
-   - Maps 100% of topics across all 6 subjects to a live Manim animation
-   - Adds rich plain-English stories, step-by-step walkthroughs, real-world
-     worked examples, and MSBTE full-marks answer blueprints
+   Visual Animation Registry (24 Videos) + Simple Everyday Lesson Enricher
+   - Maps 100% of topics across all 6 subjects to a visual animation
+   - Attaches plain-English everyday explanations & daily-life examples
    ========================================================================== */
 (function () {
   "use strict";
@@ -12,37 +11,31 @@
     "315329": {
       type: "Elective 1 (DSE)",
       faTh: 30, saTh: 70, totalTh: 100, minTh: 40, practical: "25 FA-PR + 25# SA-PR", grandTotal: 150,
-      sourcePdf: "315329-NATURAL LANGUAGE PROCESSING.pdf + 5th sem syllabus.pdf",
       specTable: "U1: 12M • U2: 16M • U3: 16M • U4: 14M • U5: 12M (Total 70M)"
     },
     "315326": {
-      type: "K-Scheme Sem 5 Theory",
+      type: "Sem 5 Theory",
       faTh: 30, saTh: 70, totalTh: 100, minTh: 40, practical: "25 FA-PR + 25 SA-PR", grandTotal: 150,
-      sourcePdf: "5th sem syllabus.pdf + NotebookLM PYQs (W25/S26)",
       specTable: "U1: 16M • U2: 16M • U3: 12M • U4: 12M • U5: 14M (Total 70M)"
     },
     "315321": {
-      type: "K-Scheme Sem 5 Theory",
+      type: "Sem 5 Theory",
       faTh: 30, saTh: 70, totalTh: 100, minTh: 40, practical: "25 FA-PR + 25 SA-PR", grandTotal: 150,
-      sourcePdf: "5th sem syllabus.pdf + NotebookLM PYQs (W25/S26)",
       specTable: "U1: 12M • U2: 16M • U3: 14M • U4: 14M • U5: 14M (Total 70M)"
     },
     "315324": {
       type: "Elective 1 (DSE — ADM)",
       faTh: 30, saTh: 70, totalTh: 100, minTh: 40, practical: "25 FA-PR + 25# SA-PR", grandTotal: 150,
-      sourcePdf: "5th sem syllabus.pdf + NotebookLM Super 25",
       specTable: "U1: 14M • U2: 14M • U3: 14M • U4: 14M • U5: 14M (Total 70M)"
     },
     "315325": {
-      type: "K-Scheme Sem 5 Elective",
+      type: "Sem 5 Elective",
       faTh: 30, saTh: 70, totalTh: 100, minTh: 40, practical: "25 FA-PR + 25# SA-PR", grandTotal: 150,
-      sourcePdf: "5th sem syllabus.pdf + NotebookLM Super 25",
       specTable: "U1: 14M • U2: 14M • U3: 14M • U4: 14M • U5: 14M (Total 70M)"
     },
     "315330": {
       type: "Compulsory Core (DSE — AMA)",
       faTh: 30, saTh: 70, totalTh: 100, minTh: 40, practical: "25 FA-PR + 25@ SA-PR + 25 SLA", grandTotal: 175,
-      sourcePdf: "5th sem syllabus.pdf + NotebookLM Super 25",
       specTable: "U1: 12M • U2: 14M • U3: 16M • U4: 14M • U5: 14M (Total 70M)"
     }
   };
@@ -302,79 +295,27 @@
     ]
   };
 
-  // Curated deep-dive stories & concrete worked examples for flagship topics
-  const DEEP_GUIDES = {
-    "nlp_u1_t1": {
-      why: "Every time you use WhatsApp voice typing, Google Translate, YouTube auto-captions, or ChatGPT, NLP is working behind the scenes to bridge messy human words and strict binary computer code.",
-      example: "Example in action: You tell Alexa 'Play Arijit Singh songs'. NLU extracts Intent = PlayMusic + Artist = Arijit Singh. NLG replies 'Playing Arijit Singh on Spotify.'",
-      mistake: "Don't just write 'NLP means computer understands language' — MSBTE examiners check specifically for the two halves: NLU (Understanding) + NLG (Generation)."
-    },
-    "nlp_u2_t2": {
-      why: "Without reducing words to their root, a search engine treats 'play', 'playing', and 'played' as 3 completely different words — wasting RAM and hurting accuracy.",
-      example: "Side-by-side: Input = 'studies' → Stemmer chops it to 'studi' (not a real English word, super fast). Lemmatizer checks WordNet dictionary → 'study' (real root word, slightly slower).",
-      mistake: "Never forget to mention the dictionary lookup (WordNet) — that's the #1 difference examiners grade in 4-mark comparison tables."
-    },
-    "nlp_u4_t1": {
-      why: "Machine learning models only understand numbers, never raw text. TF-IDF converts sentences into smart numbers where rare keywords matter much more than filler words like 'the' or 'is'.",
-      example: "If 'the' appears in 100/100 documents, IDF = log(100/100) = log(1) = 0, so TF-IDF becomes 0! If 'Transformer' appears in only 2/100 docs, its IDF is high, making it a strong keyword.",
-      mistake: "Always write BOTH formulas: TF = (count of word in doc / total words) and IDF = log(Total Docs N / Docs containing word df)."
-    },
-    "dan_u2_t2": {
-      why: "One billionaire walking into a room changes the average salary (Mean) wildly, but the Median and IQR Boxplot stay completely calm and immediately catch that extreme outlier.",
-      example: "Data: Q1 = 30, Q3 = 60 → IQR = 60 − 30 = 30. Upper Fence = 60 + 1.5(30) = 105. Lower Fence = 30 − 1.5(30) = −15. A score of 120 is flagged as an Outlier!",
-      mistake: "Students often forget the 1.5 multiplier in Q3 + 1.5×IQR — write that formula clearly inside a box in the exam!"
-    },
-    "acn_u1_t1": {
-      why: "Imagine a college with 4 departments sharing one giant Wi-Fi hallway — broadcast traffic would jam everyone! Subnetting puts neat digital walls between departments using host bits.",
-      example: "Given 192.168.1.0/24, need 4 subnets: borrow 2 bits (2² = 4) → new mask /26 (255.255.255.192). Block size = 256 − 192 = 64 → .0, .64, .128, .192 (62 usable hosts each!).",
-      mistake: "Always subtract 2 for Usable Hosts (2^h − 2) because the first IP is Network ID and the last IP is Broadcast ID."
-    },
-    "acn_u3_t1": {
-      why: "TCP is like sending registered courier parcels with signature receipts — before sending even 1 byte of data, both sides shake hands 3 times to sync starting packet numbers.",
-      example: "Step 1: Client sends SYN (seq=100). Step 2: Server replies SYN-ACK (seq=300, ack=101). Step 3: Client replies ACK (ack=301). Now data flows reliably!",
-      mistake: "Draw the two vertical timelines (Client & Server) with slanted diagonal arrows — horizontal flat arrows lose marks in MSBTE."
-    },
-    "adb_u1_t2": {
-      why: "If your phone loses power halfway through a ₹500 UPI transfer (after debiting you, before crediting your friend), ACID Atomicity guarantees the bank rolls back ₹500 to your account automatically.",
-      example: "Happy path: Active → Partially Committed → Committed (saved to disk). Crash path: Active → Failed → Aborted (Rollback restores original balance).",
-      mistake: "Always include ALL 5 states — students frequently forget 'Partially Committed' between Active and Committed."
-    },
-    "clc_u1_t2": {
-      why: "Cloud models are simply about how much DIY work you want to do vs pay AWS/Google to handle — from renting bare virtual servers (IaaS) to opening Gmail in a browser (SaaS).",
-      example: "Pizza Analogy: On-Prem = cook from scratch; IaaS = rent a kitchen (AWS EC2); PaaS = order pizza delivery (Google App Engine); SaaS = dine at a restaurant (Gmail).",
-      mistake: "Give 2 real industry examples for each model (IaaS: AWS EC2/Azure VM; PaaS: GAE/Heroku; SaaS: Gmail/Salesforce) to lock in full marks."
-    },
-    "ama-u3-t2": {
-      why: "Human intuition gets fooled by rare events! Even a 90% accurate medical test produces mostly false alarms if the disease affects only 1% of people — Bayes' Theorem gives the exact mathematical truth.",
-      example: "Super 25 Exact Numbers: TP = 0.90 × 0.01 = 0.009; FP = 0.05 × 0.99 = 0.0495. Total Positive = 0.0585. Actual chance = 0.009 / 0.0585 = 15.38%!",
-      mistake: "Never plug P(Positive) = 0.90 directly into the denominator — always calculate Total Evidence = (TP + FP) first!"
-    },
-    "ama-u2-t2": {
-      why: "Hill climbing doesn't map the whole mountain — it just checks immediate neighbors and steps uphill. That makes it lightning fast, but easy to fool on bumpy landscapes.",
-      example: "If you start climbing at x=1 in fog, you stop at a small peak (Local Max, height 3.3) thinking you reached the top — completely missing Mount Everest (Global Max, height 5.0) nearby!",
-      mistake: "Label ALL 4 landscape features on your diagram: Local Maximum, Global Maximum, Plateau, and Shoulder."
-    }
-  };
+  const SIMPLE_GUIDES = window.MSBTE_SIMPLE_GUIDES || {};
 
   function buildBlueprint(topic, subj) {
     const m = parseInt(String(topic.marks || "4"), 10) || 4;
     if (m <= 2) {
       return [
-        "Write a crisp 2-line plain-English definition first.",
-        "Add 1 concrete real-world example or formula to guarantee 2/2 marks."
+        "Write a short 2-line meaning in simple English.",
+        "Add 1 normal example or formula to lock in 2/2 marks."
       ];
     }
     if (m >= 6) {
       return [
-        "Start with a 2-line definition + draw a clean, labeled diagram or comparison table (worth 2 marks alone).",
-        "Explain 4–6 numbered key points with underlined technical keywords.",
-        "Close with 1 worked example, numerical step, or real-world application (" + subj.short + " examiners love examples!)."
+        "Start with a 2-line meaning + draw a neat labeled diagram or comparison table.",
+        "Write 4–6 clean numbered points with important words underlined.",
+        "Finish with 1 real-life example or worked step."
       ];
     }
     return [
-      "Start with a 1–2 line definition in clear English.",
-      "Draw a neat mini diagram / flowchart or 2-column table.",
-      "Write 4 crisp bullet points with underlined keywords + 1 practical example."
+      "Start with a 1–2 line meaning in clear, simple English.",
+      "Draw a small labeled diagram or 2-column comparison table.",
+      "Write 4 short bullet points + 1 everyday example."
     ];
   }
 
@@ -398,11 +339,12 @@
     (subj.units || []).forEach((u) => {
       (u.topics || []).forEach((t) => {
         t.anim = topicToAnim[t.id] || unitToAnim[u.id] || (anims[0] ? Object.assign({}, anims[0], { matchType: "unit" }) : null);
-        const guide = DEEP_GUIDES[t.id] || {};
+        const guide = SIMPLE_GUIDES[t.id] || {};
         t.deep = {
-          why: guide.why || `In ${subj.name} (${u.title}), mastering "${t.title}" helps you connect theory directly to real ${subj.short} systems and is frequently tested in MSBTE K-Scheme papers.`,
-          example: guide.example || (t.formula ? `Key Formula / Syntax to apply: ${t.formula}` : `Real-world check: Connect each step above back to the analogy — "${(t.analogy || "").slice(0, 120)}"`),
-          mistake: guide.mistake || (t.tip || "Avoid writing long paragraphs — underline key technical terms and include a neat diagram or table."),
+          plain: guide.plain || t.analogy || "",
+          dailyLife: guide.dailyLife || t.analogy || "",
+          example: guide.example || (t.formula ? `Formula / Syntax: ${t.formula}` : ""),
+          mistake: guide.mistake || t.tip || "Keep answers in short underlined points with a neat diagram.",
           blueprint: buildBlueprint(t, subj)
         };
       });

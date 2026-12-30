@@ -529,7 +529,7 @@ window.MSBTE_DATA.subjects["315329"] = {
       id: "nlp_prac_1",
       type: "practice",
       title: "Practice Paper 1 — High-Repeat Core",
-      subtitle: "Pre-Generated MSBTE 70M Pattern • Offline",
+      subtitle: "70 Marks Model Paper • Full Syllabus Practice",
       questions: [
         { id: "np1_1a", qGroup: "Q.1", label: "Q.1 (a)", marks: 2, unit: "U1", topicId: "nlp_u1_t1", prompt: "Define NLU and NLG.", answer: ["NLU: Understands unstructured text.", "NLG: Generates fluent human text."], video: { url: "https://www.youtube.com/watch?v=-XZOI4oYXv8", label: "Unit / Exam-Special Lecture", match: "unit" } },
         { id: "np1_1b", qGroup: "Q.1", label: "Q.1 (b)", marks: 2, unit: "U1", topicId: "nlp_u1_t2", prompt: "List the 4 types of Ambiguity in NLP.", answer: ["Lexical, Syntactic, Semantic, Pragmatic."], video: { url: "https://www.youtube.com/watch?v=-XZOI4oYXv8", label: "Unit / Exam-Special Lecture", match: "unit" } },
@@ -551,7 +551,7 @@ window.MSBTE_DATA.subjects["315329"] = {
       id: "nlp_prac_2",
       type: "practice",
       title: "Practice Paper 2 — Coding & Numericals",
-      subtitle: "Pre-Generated MSBTE Practice • Offline",
+      subtitle: "70 Marks Model Paper • High-Yield Practice",
       questions: [
         { id: "np2_1a", qGroup: "Q.1", label: "Q.1 (a)", marks: 2, unit: "U2", topicId: "nlp_u2_t1", prompt: "Define Subword Tokenization.", answer: ["Splits rare words into frequent subwords (e.g., BPE) to handle OOV."], video: { url: "https://www.youtube.com/watch?v=39j4NEFzpxA", label: "Unit / Exam-Special Lecture", match: "unit" } },
         { id: "np2_1b", qGroup: "Q.1", label: "Q.1 (b)", marks: 2, unit: "U3", topicId: "nlp_u3_t3", prompt: "Differentiate Top-Down and Bottom-Up Parsing.", answer: ["Root S -> words vs words -> Root S."], video: { url: "https://www.youtube.com/watch?v=39j4NEFzpxA", label: "Unit / Exam-Special Lecture", match: "unit" } },

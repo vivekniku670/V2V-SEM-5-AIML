@@ -9,7 +9,7 @@ window.MSBTE_DATA.subjects["315325"] = {
   name: "Cloud Computing",
   icon: "☁️",
   accent: "#0284c7",
-  examPattern: "70 Marks Theory (3 Hrs) • 0 PYQs in NotebookLM • 2 Pre-Generated 70M Practice Papers",
+  examPattern: "70 Marks Theory (3 Hrs) • 2 Practice Papers",
 
   videos: [
     { id: "clc_maha", title: "Cloud Computing Full Maha Revision", url: "https://www.youtube.com/watch?v=elULe57pJ9I", duration: "Full", kind: "Maha Revision", scope: "All 5 Units" },
@@ -298,7 +298,7 @@ window.MSBTE_DATA.subjects["315325"] = {
       id: "clc_p1",
       type: "practice",
       title: "Practice Paper 1 (MSBTE 70M Pattern)",
-      subtitle: "Pre-generated from Cloud Computing Super 25/32 Bank",
+      subtitle: "70 Marks Model Paper • Cloud Computing Super 25 IMPs",
       questions: [
         { id: "clc_p1_q1a", qGroup: "Q.1", label: "Q.1 (a)", marks: 2, unit: "U1", topicId: "clc_u1_t1", prompt: "Define Cloud Computing with two examples.", answer: ["On-demand delivery of computing resources over the internet on a pay-as-you-go basis. Examples: Google Drive, Netflix."], video: { url: "https://www.youtube.com/watch?v=TtX7GaIOEBk", label: "Unit / Exam-Special Lecture", match: "unit" } },
         { id: "clc_p1_q1b", qGroup: "Q.1", label: "Q.1 (b)", marks: 2, unit: "U2", topicId: "clc_u2_t1", prompt: "What is a Hypervisor (VMM)?", answer: ["Software layer that creates, manages, and isolates Virtual Machines on physical host hardware."], video: { url: "https://www.youtube.com/watch?v=TtX7GaIOEBk", label: "Unit / Exam-Special Lecture", match: "unit" } },

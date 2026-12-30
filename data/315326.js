@@ -305,7 +305,7 @@ window.MSBTE_DATA.subjects["315326"] = {
       id: "dan_p1",
       type: "practice",
       title: "Practice Paper 1 (Super 30 High-Yield)",
-      subtitle: "Pre-generated 70M Pattern • Focus on Unit II & V",
+      subtitle: "70 Marks Model Paper • Focus on Unit II & V",
       questions: [
         { id: "dan_p1_q1", qGroup: "Q.1", label: "Q.1 (a)", marks: 2, unit: "U3", topicId: "dan_u3_t1", prompt: "Name the four drop zones of a Pivot Table.", answer: ["Filters, Columns, Rows, Sum Values."], video: { url: "https://www.youtube.com/watch?v=FyWgk8NDr5s", label: "Unit / Exam-Special Lecture", match: "unit" } },
         { id: "dan_p1_q2", qGroup: "Q.2", label: "Q.2 (a)", marks: 4, unit: "U2", topicId: "dan_u2_t1", prompt: "Explain Mean, Median, Mode & Empirical Formula.", answer: ["Mean = Sum(x)/n; Median = middle value; Mode = most frequent; Empirical Mode = 3(Median) - 2(Mean)."], video: { url: "https://www.youtube.com/watch?v=3OUCx6E7MPA", label: "Exact Topic Lecture", match: "exact" } },
@@ -316,7 +316,7 @@ window.MSBTE_DATA.subjects["315326"] = {
       id: "dan_p2",
       type: "practice",
       title: "Practice Paper 2 (Numericals & Excel Focus)",
-      subtitle: "Pre-generated • Boxplot, Chi-Square & Excel Dashboards",
+      subtitle: "70 Marks Model Paper • Boxplot, Chi-Square & Excel Dashboards",
       questions: [
         { id: "dan_p2_q1", qGroup: "Q.1", label: "Q.1 (a)", marks: 2, unit: "U4", topicId: "dan_u4_t1", prompt: "How do you select non-adjacent cells for an Excel chart?", answer: ["Hold down the Ctrl key while selecting separate columns/ranges."], video: { url: "https://www.youtube.com/watch?v=FyWgk8NDr5s", label: "Unit / Exam-Special Lecture", match: "unit" } },
         { id: "dan_p2_q2", qGroup: "Q.2", label: "Q.2 (a)", marks: 6, unit: "U2", topicId: "dan_u2_t3", prompt: "Explain Chi-Square Test of Independence.", answer: ["chi^2 = Sum((O - E)^2 / E), E = (Row*Col)/Grand, df = (r-1)(c-1)."], video: { url: "https://www.youtube.com/watch?v=FyWgk8NDr5s", label: "Unit / Exam-Special Lecture", match: "unit" } }
@@ -326,7 +326,7 @@ window.MSBTE_DATA.subjects["315326"] = {
       id: "dan_p3",
       type: "practice",
       title: "Practice Paper 3 (Full Revision)",
-      subtitle: "Pre-generated • Measurement Scales, Regression & Matplotlib",
+      subtitle: "70 Marks Model Paper • Measurement Scales, Regression & Matplotlib",
       questions: [
         { id: "dan_p3_q1", qGroup: "Q.1", label: "Q.1 (a)", marks: 4, unit: "U1", topicId: "dan_u1_t2", prompt: "List and explain the 4 levels of data measurement.", answer: ["Nominal (labels), Ordinal (ranked), Interval (arbitrary zero), Ratio (true zero)."], video: { url: "https://www.youtube.com/watch?v=FyWgk8NDr5s", label: "Unit / Exam-Special Lecture", match: "unit" } },
         { id: "dan_p3_q2", qGroup: "Q.2", label: "Q.2 (a)", marks: 4, unit: "U2", topicId: "dan_u2_t3", prompt: "Explain Linear Regression Equations & Coefficients (byx, bxy).", answer: ["Y on X: (y - y_bar) = byx(x - x_bar); r = +/- sqrt(byx * bxy)."], video: { url: "https://www.youtube.com/watch?v=FyWgk8NDr5s", label: "Unit / Exam-Special Lecture", match: "unit" } }

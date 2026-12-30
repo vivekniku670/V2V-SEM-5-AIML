@@ -245,7 +245,7 @@ window.MSBTE_DATA.subjects["315321"] = {
       id: "acn_p1",
       type: "practice",
       title: "Practice Paper 1 (Super 25 High-Yield)",
-      subtitle: "Pre-generated 70M Pattern • Routing & Transport Focus",
+      subtitle: "70 Marks Model Paper • Routing & Transport Focus",
       questions: [
         { id: "acn_p1_q1", qGroup: "Q.1", label: "Q.1 (a)", marks: 4, unit: "U1", topicId: "acn_u1_t2", prompt: "Explain ARP vs RARP.", answer: ["ARP: 32-bit IP -> 48-bit MAC.", "RARP: MAC -> IP for diskless workstations."], video: { url: "https://www.youtube.com/watch?v=2XILzZbVfDk", label: "Exact Topic Lecture", match: "exact" } },
         { id: "acn_p1_q2", qGroup: "Q.2", label: "Q.2 (a)", marks: 6, unit: "U2", topicId: "acn_u2_t1", prompt: "Differentiate DVR and LSR routing protocols.", answer: ["Bellman-Ford vs Dijkstra SPF; Neighbors only vs Full map; Slow vs Fast convergence."], video: { url: "https://www.youtube.com/watch?v=eV8Uidf3MWA", label: "Unit / Exam-Special Lecture", match: "unit" } }
@@ -255,7 +255,7 @@ window.MSBTE_DATA.subjects["315321"] = {
       id: "acn_p2",
       type: "practice",
       title: "Practice Paper 2 (Application & Security)",
-      subtitle: "Pre-generated • DNS, SMTP/IMAP, SDN & TLS",
+      subtitle: "70 Marks Model Paper • DNS, SMTP/IMAP, SDN & TLS",
       questions: [
         { id: "acn_p2_q1", qGroup: "Q.1", label: "Q.1 (a)", marks: 4, unit: "U4", topicId: "acn_u4_t1", prompt: "Compare SMTP, POP3, and IMAP.", answer: ["SMTP (25) pushes mail; POP3 (110) downloads & deletes; IMAP (143) syncs on server."], video: { url: "https://www.youtube.com/watch?v=eV8Uidf3MWA", label: "Unit / Exam-Special Lecture", match: "unit" } }
       ]
@@ -264,7 +264,7 @@ window.MSBTE_DATA.subjects["315321"] = {
       id: "acn_p3",
       type: "practice",
       title: "Practice Paper 3 (Full Revision)",
-      subtitle: "Pre-generated • Subnetting, OSPF, TCP 3-Way Handshake",
+      subtitle: "70 Marks Model Paper • Subnetting, OSPF, TCP 3-Way Handshake",
       questions: [
         { id: "acn_p3_q1", qGroup: "Q.1", label: "Q.1 (a)", marks: 6, unit: "U3", topicId: "acn_u3_t1", prompt: "Draw and explain TCP 3-Way Handshake.", answer: ["1. Client SYN -> 2. Server SYN+ACK -> 3. Client ACK."], video: { url: "https://www.youtube.com/watch?v=eV8Uidf3MWA", label: "Unit / Exam-Special Lecture", match: "unit" } }
       ]
