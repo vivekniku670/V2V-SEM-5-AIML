@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sem 5 AIML Study Companion — MSBTE 'K' Scheme (AN-5-K)</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- Thin Top Progress Bar -->
+  <div class="top-progress-track" aria-hidden="true">
+    <div id="topProgressFill" class="top-progress-fill"></div>
+  </div>
+
+  <!-- Clean Minimal Header -->
+  <header class="app-header">
+    <div class="header-inner">
+      <button type="button" class="brand" id="brandHomeBtn" aria-label="Go to Home Dashboard">
+        <span class="brand-mark" aria-hidden="true">✦</span>
+        <span class="brand-text">
+          <strong>Sem 5 Calm Study</strong>
+          <small>MSBTE K-Scheme • AN-5-K</small>
+        </span>
+      </button>
+
+      <div class="header-controls">
+        <label class="sr-only" for="subjectQuickSelect">Active Subject</label>
+        <select id="subjectQuickSelect" class="subject-select" aria-label="Choose subject"></select>
+        <button type="button" id="themeToggleBtn" class="icon-btn" title="Toggle light/dark mode" aria-label="Toggle light or dark mode">
+          <span id="themeIcon">🌙</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Primary Tabs (Desktop & Tablet) -->
+    <nav class="main-nav" aria-label="Main navigation">
+      <div class="nav-inner">
+        <button type="button" class="nav-tab active" data-tab="home">
+          <span class="nav-ico" aria-hidden="true">🏠</span>
+          <span>Home</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="syllabus">
+          <span class="nav-ico" aria-hidden="true">📖</span>
+          <span>Visual Syllabus</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="imps">
+          <span class="nav-ico" aria-hidden="true">🔥</span>
+          <span>Super 25 IMPs</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="papers">
+          <span class="nav-ico" aria-hidden="true">📝</span>
+          <span>Solve Papers</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="tests">
+          <span class="nav-ico" aria-hidden="true">🎯</span>
+          <span>Self-Tests</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="profile">
+          <span class="nav-ico" aria-hidden="true">👤</span>
+          <span>My Profile</span>
+        </button>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Main Single-Focus Stage -->
+  <main id="app" class="app-main" role="main" aria-live="polite"></main>
+
+  <!-- Toast Feedback -->
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Hidden File Input for Progress Import -->
+  <input type="file" id="importFileInput" accept="application/json" hidden>
+
+  <!-- Data Scripts (loaded via plain scripts for 100% offline file:// support) -->
+  <script src="data/manifest.js"></script>
+  <script src="data/315329.js"></script>
+  <script src="data/315326.js"></script>
+  <script src="data/315321.js"></script>
+  <script src="data/315324.js"></script>
+  <script src="data/315325.js"></script>
+  <script src="data/315330.js"></script>
+
+  <!-- Core Application Engine -->
+  <script src="app.js"></script>
+</body>
+</html>
