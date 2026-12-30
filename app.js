@@ -43,6 +43,8 @@
       paperSummaryMode: false,
       activeQuizId: null,
       activeQuizIdx: 0,
+      activeAnimIdx: 0,
+      syllabusVisualMode: "anim", // "anim" | "svg"
       cardsDone: {},     // { [subjCode]: { [topicId]: true } }
       impDone: {},       // { [subjCode]: { [impId]: true } }
       paperChecks: {},   // { [paperId]: { [qId]: { revealed, hintShown, feeling, solved, confidence, blocker, inlineExplain, retry, ts } } }
@@ -378,11 +380,39 @@
 
   function syncHeader() {
     const sel = document.getElementById("subjectQuickSelect");
+    const pillBar = document.getElementById("subjectPillBar");
     const list = getSubjectsList();
     if (sel) {
       sel.innerHTML = list.map((s) =>
         `<option value="${esc(s.code)}" ${s.code === state.activeSubject ? "selected" : ""}>${esc(s.icon)} ${esc(s.short)} (${esc(s.code)})</option>`
       ).join("");
+    }
+    if (pillBar) {
+      pillBar.innerHTML = list.map((s) => {
+        const isAct = s.code === state.activeSubject;
+        return `
+          <button type="button" class="subj-pill ${isAct ? "active" : ""}" data-top-subj="${esc(s.code)}" style="${isAct && s.accent ? `--pill-accent:${esc(s.accent)};` : ""}">
+            <span aria-hidden="true">${esc(s.icon)}</span>
+            <span>${esc(s.short)}</span>
+            <small>${esc(s.code)}</small>
+          </button>
+        `;
+      }).join("");
+      pillBar.querySelectorAll("[data-top-subj]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          if (btn.dataset.topSubj === state.activeSubject) return;
+          state.activeSubject = btn.dataset.topSubj;
+          state.activeUnit = null;
+          state.activeTopicIdx = 0;
+          state.activePaperId = null;
+          state.paperSummaryMode = false;
+          state.activeQuizId = null;
+          state.activeAnimIdx = 0;
+          saveState();
+          render();
+          toast(`Switched to ${getSubject(state.activeSubject).short}`);
+        });
+      });
     }
     document.querySelectorAll(".nav-tab").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.tab === state.activeTab);
@@ -487,19 +517,35 @@
 
     app.innerHTML = `
       <div class="view-enter">
-        <div class="hero-greeting">
+        <div class="hero-greeting hero-upgraded">
           <div>
+            <span class="hero-kicker">✨ MSBTE Diploma Sem 5 AIML (AN-5-K) • Visual Edition</span>
             <h1>Take it one tiny step at a time${greetName} 👋</h1>
-            <p>10th-grade simple notes, inline visuals, and zero-typing MSBTE exam practice.</p>
+            <p>18 real Manim concept animations, 6 interactive visual labs, 10th-grade simple notes, and zero-typing MSBTE exam practice.</p>
           </div>
-          ${active ? `
-            <button type="button" class="btn btn-primary" data-go="syllabus">
-              Continue ${esc(active.short)} →
-            </button>
-          ` : ""}
+          <div class="hero-cta-col">
+            ${active ? `
+              <button type="button" class="btn btn-primary" data-go="studio">
+                🎬 Watch ${esc(active.short)} Animations →
+              </button>
+              <button type="button" class="btn" data-go="syllabus">
+                📖 Continue ${esc(active.short)} Cards
+              </button>
+            ` : ""}
+          </div>
         </div>
 
+        ${active && active.officialScheme ? `
+          <div class="scheme-banner">
+            <strong>📋 Official MSBTE K-Scheme (${esc(active.short)} • ${esc(active.code)}):</strong>
+            <span>${esc(active.officialScheme.type)}</span>
+            <span>• Theory: ${active.officialScheme.faTh} FA + ${active.officialScheme.saTh} SA = ${active.officialScheme.totalTh}M (Min ${active.officialScheme.minTh}M)</span>
+            <span>• ${esc(active.officialScheme.specTable)}</span>
+          </div>
+        ` : ""}
+
         <div class="quick-actions">
+          <button type="button" class="btn btn-sm" data-go="studio">🎬 Animations &amp; Labs (18 Videos + 6 Labs)</button>
           <button type="button" class="btn btn-sm" data-go="syllabus">📖 Visual Syllabus</button>
           <button type="button" class="btn btn-sm" data-go="imps">🔥 Super 25 IMPs</button>
           <button type="button" class="btn btn-sm" data-go="papers">📝 Solve Papers (PYQ + Practice)</button>
@@ -507,12 +553,13 @@
           <button type="button" class="btn btn-sm" data-go="profile">👤 My Profile</button>
         </div>
 
-        <p class="section-label">Your Sem 5 Subjects (${list.length} loaded offline)</p>
+        <p class="section-label">Your Sem 5 Subjects (${list.length} loaded offline with Manim Visuals)</p>
         <div class="subject-grid">
           ${list.map((s) => {
             const r = getSubjectRating(s);
             const isSelected = active && s.code === active.code;
             const unitCount = (s.units || []).length;
+            const animCount = (s.animations || []).length;
             const pyqCount = (s.papers || []).filter((p) => p.type === "pyq").length;
             const pracCount = (s.papers || []).filter((p) => p.type === "practice").length;
             return `
@@ -524,8 +571,9 @@
                 <div>
                   <h3>${esc(s.name)}</h3>
                   <div class="subject-meta">
-                    <span>${unitCount} Units</span>
-                    <span>• ${r.cardsTotal} Cards</span>
+                    <span>🎬 ${animCount} Manim</span>
+                    <span>• 🧪 1 Lab</span>
+                    <span>• ${unitCount} Units</span>
                     <span>• ${pyqCount} PYQ / ${pracCount} Practice</span>
                   </div>
                 </div>
@@ -625,7 +673,24 @@
             </div>
           ` : ""}
 
-          ${topic.svg ? `<div class="visual-stage">${topic.svg}</div>` : ""}
+          ${topic.anim ? `
+            <div class="visual-mode-bar">
+              <div class="visual-mode-pills">
+                <button type="button" class="chip ${state.syllabusVisualMode !== "svg" ? "active" : ""}" data-vis-mode="anim">🎬 Manim Animation</button>
+                ${topic.svg ? `<button type="button" class="chip ${state.syllabusVisualMode === "svg" ? "active" : ""}" data-vis-mode="svg">📐 Quick SVG Diagram</button>` : ""}
+              </div>
+              <button type="button" class="btn btn-sm btn-ghost" id="openLabFromCardBtn">🧪 Try Interactive Lab →</button>
+            </div>
+            ${state.syllabusVisualMode !== "svg" ? `
+              <div class="manim-card-player">
+                <video class="manim-video" controls playsinline preload="metadata" loop src="${esc(topic.anim.mp4)}"></video>
+                <div class="manim-caption">
+                  <strong>🎬 ${esc(topic.anim.title)}</strong>
+                  <span>${esc(topic.anim.subtitle)}</span>
+                </div>
+              </div>
+            ` : (topic.svg ? `<div class="visual-stage">${topic.svg}</div>` : "")}
+          ` : (topic.svg ? `<div class="visual-stage">${topic.svg}</div>` : "")}
 
           <ul class="simple-bullets">
             ${(topic.bullets || []).slice(0, 4).map((b) => `<li><span>${esc(b)}</span></li>`).join("")}
@@ -667,6 +732,16 @@
       saveState();
       render();
     });
+    app.querySelectorAll("[data-vis-mode]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.syllabusVisualMode = btn.dataset.visMode;
+        saveState();
+        render();
+      });
+    });
+    const openLabCardBtn = document.getElementById("openLabFromCardBtn");
+    if (openLabCardBtn) openLabCardBtn.addEventListener("click", () => switchTab("studio"));
+
     app.querySelectorAll("[data-jump-idx]").forEach((btn) => {
       btn.addEventListener("click", () => {
         state.activeTopicIdx = parseInt(btn.dataset.jumpIdx, 10);
@@ -1115,11 +1190,20 @@
 
                 ${ch.inlineExplain && linkedTopic ? `
                   <div class="inline-learn-box">
+                    ${linkedTopic.anim ? `
+                      <div class="manim-card-player" style="margin-bottom:12px;">
+                        <video class="manim-video" controls playsinline preload="metadata" loop src="${esc(linkedTopic.anim.mp4)}"></video>
+                        <div class="manim-caption">
+                          <strong>🎬 12-Sec Manim Fix: ${esc(linkedTopic.anim.title)}</strong>
+                          <span>${esc(linkedTopic.anim.examTip || linkedTopic.anim.subtitle)}</span>
+                        </div>
+                      </div>
+                    ` : ""}
                     <div class="analogy-box" style="margin:0 0 12px;">
                       <div class="analogy-label">💡 10th-Grade Real-Life Analogy — ${esc(linkedTopic.title)}</div>
                       <p>${esc(linkedTopic.analogy || "")}</p>
                     </div>
-                    ${linkedTopic.svg ? `<div class="svg-stage" style="margin:10px 0;">${linkedTopic.svg}</div>` : ""}
+                    ${!linkedTopic.anim && linkedTopic.svg ? `<div class="svg-stage" style="margin:10px 0;">${linkedTopic.svg}</div>` : ""}
                     ${linkedTopic.tip ? `<div class="tip-line" style="margin:8px 0 0;">⚡ <strong>Remember for Exam:</strong> ${esc(linkedTopic.tip)}</div>` : ""}
                   </div>
                 ` : ""}
@@ -1614,6 +1698,93 @@
     }));
   }
 
+  function renderVisualStudio(app) {
+    const subj = getSubject(state.activeSubject);
+    if (!subj) return;
+    const anims = subj.animations || [];
+    if (state.activeAnimIdx >= anims.length) state.activeAnimIdx = 0;
+    const current = anims[state.activeAnimIdx];
+
+    app.innerHTML = `
+      <div class="view-enter">
+        <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;">
+          <div>
+            <h1>🎬 ${esc(subj.icon)} ${esc(subj.short)} — Visual Animations &amp; Interactive Lab</h1>
+            <p>Watch crisp 3Blue1Brown-style Manim animations, then play with the interactive sandbox below.</p>
+          </div>
+          ${subj.officialScheme ? `<span class="badge badge-unit">${esc(subj.officialScheme.specTable)}</span>` : ""}
+        </div>
+
+        ${anims.length ? `
+          <section class="studio-cinema card">
+            <div class="studio-selector" role="tablist" aria-label="Choose animation">
+              ${anims.map((a, idx) => `
+                <button type="button" class="studio-tab ${idx === state.activeAnimIdx ? "active" : ""}" data-anim-idx="${idx}">
+                  <span class="studio-tab-unit">${esc(a.unit)}</span>
+                  <strong>${esc(a.title)}</strong>
+                </button>
+              `).join("")}
+            </div>
+
+            <div class="cinema-stage">
+              <video id="studioVideoEl" class="manim-video cinema-video" controls playsinline autoplay muted loop src="${esc(current.mp4)}"></video>
+              <div class="cinema-controls-bar">
+                <div class="speed-group">
+                  <span class="subtle-hint">Speed:</span>
+                  <button type="button" class="chip" data-vid-speed="0.75">0.75×</button>
+                  <button type="button" class="chip active" data-vid-speed="1">1×</button>
+                  <button type="button" class="chip" data-vid-speed="1.25">1.25×</button>
+                </div>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" class="btn btn-sm" id="studioReplayBtn">↺ Replay</button>
+                  ${current.topicIds && current.topicIds[0] ? `<button type="button" class="btn btn-sm btn-primary" id="studioOpenTopicBtn">📖 Open Topic Card →</button>` : ""}
+                </div>
+              </div>
+              <div class="cinema-info">
+                <h3>${esc(current.title)}</h3>
+                <p>${esc(current.subtitle)}</p>
+                ${current.examTip ? `<div class="tip-line" style="margin:10px 0 0;">⚡ <strong>MSBTE Exam Key:</strong> ${esc(current.examTip)}</div>` : ""}
+              </div>
+            </div>
+          </section>
+        ` : ""}
+
+        <section class="card" style="margin-top:22px;">
+          <div id="interactiveLabMount"></div>
+        </section>
+      </div>
+    `;
+
+    app.querySelectorAll("[data-anim-idx]").forEach((b) => {
+      b.addEventListener("click", () => {
+        state.activeAnimIdx = parseInt(b.dataset.animIdx, 10);
+        saveState();
+        render();
+      });
+    });
+
+    const vid = document.getElementById("studioVideoEl");
+    app.querySelectorAll("[data-vid-speed]").forEach((b) => {
+      b.addEventListener("click", () => {
+        if (vid) vid.playbackRate = parseFloat(b.dataset.vidSpeed);
+        app.querySelectorAll("[data-vid-speed]").forEach((x) => x.classList.toggle("active", x === b));
+      });
+    });
+
+    const repBtn = document.getElementById("studioReplayBtn");
+    if (repBtn && vid) repBtn.addEventListener("click", () => { vid.currentTime = 0; vid.play(); });
+
+    const topicBtn = document.getElementById("studioOpenTopicBtn");
+    if (topicBtn && current && current.topicIds && current.topicIds[0]) {
+      topicBtn.addEventListener("click", () => switchTab("syllabus", { topicId: current.topicIds[0] }));
+    }
+
+    const labMount = document.getElementById("interactiveLabMount");
+    if (labMount && window.MSBTE_LABS) {
+      window.MSBTE_LABS.mount(subj.code, labMount);
+    }
+  }
+
   // --------------------------------------------------------------------------
   // Main Render Dispatch & Global Events
   // --------------------------------------------------------------------------
@@ -1624,6 +1795,7 @@
     if (!app) return;
     switch (state.activeTab) {
       case "syllabus": renderSyllabus(app); break;
+      case "studio": renderVisualStudio(app); break;
       case "imps": renderImps(app); break;
       case "papers": renderPapers(app); break;
       case "tests": renderTests(app); break;
