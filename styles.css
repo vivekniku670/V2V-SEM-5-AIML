@@ -847,6 +847,65 @@ input:focus-visible {
 }
 
 /* 1-Tap Self-Check Panel */
+.pre-reveal-actions {
+  margin-top: 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.btn-soft-danger {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: rgba(214, 69, 69, 0.28);
+}
+.btn-soft-danger:hover {
+  border-color: var(--danger);
+  filter: brightness(0.98);
+}
+.btn-analogy {
+  background: var(--analogy-soft);
+  color: var(--analogy);
+  border-color: rgba(95, 61, 196, 0.25);
+}
+.btn-analogy:hover {
+  border-color: var(--analogy);
+}
+.btn-retry-active {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+.badge-retry {
+  background: var(--analogy-soft);
+  color: var(--analogy);
+}
+
+.hint-drawer {
+  margin-top: 16px;
+  padding: 16px 18px;
+  border-radius: var(--radius-md);
+  background: var(--analogy-soft);
+  border: 1px solid rgba(95, 61, 196, 0.22);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: fadeUp 0.2s ease;
+}
+.hint-drawer-title {
+  font-size: 0.86rem;
+  font-weight: 700;
+  color: var(--analogy);
+}
+.hint-drawer p {
+  margin: 0;
+  font-size: 0.94rem;
+  color: var(--text);
+}
+.hint-drawer small {
+  font-size: 0.84rem;
+  color: var(--text-muted);
+}
+
 .self-check-panel {
   margin-top: 20px;
   padding: 20px;
@@ -857,10 +916,20 @@ input:focus-visible {
 .self-check-group + .self-check-group {
   margin-top: 16px;
 }
+.self-check-followup {
+  padding-top: 14px;
+  border-top: 1px solid var(--border);
+  animation: fadeUp 0.2s ease;
+}
 .self-check-group p {
   margin: 0 0 10px;
   font-size: 0.94rem;
   font-weight: 600;
+}
+.subtle-hint {
+  font-weight: 400;
+  font-size: 0.84rem;
+  color: var(--text-muted);
 }
 .tap-row {
   display: flex;
@@ -875,18 +944,24 @@ input:focus-visible {
   border: 1px solid var(--border);
   background: var(--surface-soft);
   color: var(--text);
-  font-size: 0.9rem;
+  font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
   transition: all 0.15s;
 }
 .tap-btn:hover {
   border-color: var(--primary);
+  transform: translateY(-1px);
 }
 .tap-btn.sel-easy, .tap-btn.sel-full {
   background: var(--success-soft);
   border-color: var(--success);
   color: var(--success);
+}
+.tap-btn.sel-info {
+  background: var(--primary-soft);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 .tap-btn.sel-medium, .tap-btn.sel-partial {
   background: var(--warn-soft);
@@ -899,7 +974,26 @@ input:focus-visible {
   color: var(--danger);
 }
 
-/* Gentle Rescue Card */
+/* Mastered Banner & Gentle Rescue Card */
+.mastered-card {
+  margin-top: 16px;
+  padding: 15px 18px;
+  border-radius: var(--radius-md);
+  background: var(--success-soft);
+  border: 1px solid rgba(15, 157, 110, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.mastered-card strong {
+  color: var(--success);
+  font-size: 0.95rem;
+}
+.mastered-card span {
+  font-size: 0.88rem;
+  color: var(--text-muted);
+}
+
 .rescue-card {
   margin-top: 18px;
   padding: 18px 20px;
@@ -909,6 +1003,13 @@ input:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+.rescue-card.rescue-gentle {
+  background: var(--warn-soft);
+  border-color: rgba(199, 119, 0, 0.28);
+}
+.rescue-card.rescue-gentle strong {
+  color: var(--warn);
 }
 .rescue-card strong {
   color: var(--danger);
@@ -923,6 +1024,30 @@ input:focus-visible {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
+}
+.inline-learn-box {
+  margin-top: 6px;
+  padding: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  animation: fadeUp 0.2s ease;
+}
+
+.reason-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.reason-pill {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
 }
 
 /* Quiz Options */

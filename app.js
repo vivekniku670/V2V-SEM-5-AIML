@@ -45,8 +45,9 @@
       activeQuizIdx: 0,
       cardsDone: {},     // { [subjCode]: { [topicId]: true } }
       impDone: {},       // { [subjCode]: { [impId]: true } }
-      paperChecks: {},   // { [paperId]: { [qId]: { revealed, feeling, solved, ts } } }
+      paperChecks: {},   // { [paperId]: { [qId]: { revealed, hintShown, feeling, solved, confidence, blocker, inlineExplain, retry, ts } } }
       quizResults: {},   // { [quizId]: { answers: { [qId]: optIdx }, score, total, ts } }
+      quizConfidence: {}, // { [quizId]: { [qId]: "sure" | "guess" | "unsure" } }
       revealedImps: {}   // session-only visual toggles (not heavily needed persisted)
     };
   }
@@ -137,13 +138,18 @@
     // Aggregate quiz results
     (subj.quizzes || []).forEach((quiz) => {
       const res = state.quizResults[quiz.id];
+      const confMap = (state.quizConfidence && state.quizConfidence[quiz.id]) || {};
       if (!res || !res.answers) return;
       (quiz.questions || []).forEach((q) => {
         if (res.answers[q.id] === undefined) return;
         const entry = map[q.topicId];
         if (!entry) return;
         entry.quizTotal += 1;
-        if (res.answers[q.id] === q.ans) entry.quizRight += 1;
+        const conf = confMap[q.id];
+        if (res.answers[q.id] === q.ans) {
+          entry.quizRight += conf === "unsure" ? 0.55 : 1;
+        }
+        if (conf === "unsure") entry.hasHardOrNone = true;
       });
     });
 
@@ -152,7 +158,7 @@
       const checks = state.paperChecks[paper.id] || {};
       (paper.questions || []).forEach((q) => {
         const ch = checks[q.id];
-        if (!ch || (!ch.solved && !ch.feeling)) return;
+        if (!ch || (!ch.solved && !ch.feeling && !ch.confidence)) return;
         const entry = map[q.topicId];
         if (!entry) return;
         let val = 0.5;
@@ -162,6 +168,18 @@
         if (ch.feeling === "easy") val = Math.min(1, val + 0.05);
         if (ch.feeling === "hard") {
           val = Math.max(0, val - 0.12);
+          entry.hasHardOrNone = true;
+        }
+        if (ch.feeling === "blank") {
+          val = Math.max(0, val - 0.18);
+          entry.hasHardOrNone = true;
+        }
+        if (ch.confidence === "sure" && ch.solved === "full") {
+          val = Math.min(1, val + 0.05);
+        } else if (ch.confidence === "unsure") {
+          val = Math.max(0, val - 0.08);
+        } else if (ch.confidence === "confused") {
+          val = Math.max(0, val - 0.16);
           entry.hasHardOrNone = true;
         }
         if (ch.solved === "none") entry.hasHardOrNone = true;
@@ -220,16 +238,22 @@
       let touched = false;
       (paper.questions || []).forEach((q) => {
         const ch = checks[q.id];
-        if (!ch || (!ch.solved && !ch.feeling)) return;
+        if (!ch || (!ch.solved && !ch.feeling && !ch.confidence)) return;
         touched = true;
         let val = 0.5;
         if (ch.solved === "full") val = 1.0;
         else if (ch.solved === "partial") val = 0.55;
         else if (ch.solved === "none") val = 0.05;
         if (ch.feeling === "easy") val = Math.min(1, val + 0.05);
-        if (ch.feeling === "hard") {
-          val = Math.max(0, val - 0.1);
+        if (ch.feeling === "hard" || ch.feeling === "blank") {
+          val = Math.max(0, val - (ch.feeling === "blank" ? 0.15 : 0.1));
           hardCount += 1;
+        }
+        if (ch.confidence === "confused") {
+          val = Math.max(0, val - 0.14);
+          if (ch.feeling !== "hard" && ch.feeling !== "blank") hardCount += 1;
+        } else if (ch.confidence === "unsure") {
+          val = Math.max(0, val - 0.08);
         }
         pScore += val;
         pCount += 1;
@@ -270,17 +294,32 @@
     const checks = state.paperChecks[paper.id] || {};
     const groupScores = {};
     let checked = 0;
-    let easy = 0, medium = 0, hard = 0;
+    let easy = 0, medium = 0, hard = 0, blank = 0;
     let full = 0, partial = 0, none = 0;
+    let sure = 0, mostly = 0, unsure = 0, confused = 0, retryCount = 0;
     const reviseList = [];
 
-    (paper.questions || []).forEach((q) => {
+    const blockerLabels = {
+      concept: "🧠 Concept unclear",
+      formula: "📐 Formula / diagram",
+      writing: "✍️ Writing points",
+      revision: "🔁 Needs revision"
+    };
+
+    (paper.questions || []).forEach((q, qIdx) => {
       const ch = checks[q.id];
-      if (!ch || (!ch.solved && !ch.feeling)) return;
+      if (!ch || (!ch.solved && !ch.feeling && !ch.confidence && !ch.retry)) return;
       checked += 1;
       if (ch.feeling === "easy") easy += 1;
       else if (ch.feeling === "medium") medium += 1;
       else if (ch.feeling === "hard") hard += 1;
+      else if (ch.feeling === "blank") blank += 1;
+
+      if (ch.confidence === "sure") sure += 1;
+      else if (ch.confidence === "mostly") mostly += 1;
+      else if (ch.confidence === "unsure") unsure += 1;
+      else if (ch.confidence === "confused") confused += 1;
+      if (ch.retry) retryCount += 1;
 
       let frac = 0;
       if (ch.solved === "full") { full += 1; frac = 1; }
@@ -292,8 +331,20 @@
       if (!groupScores[g]) groupScores[g] = [];
       groupScores[g].push(earned);
 
-      if (ch.feeling === "hard" || ch.solved === "none") {
-        reviseList.push({ q, ch });
+      const reasons = [];
+      if (ch.feeling === "hard") reasons.push("😰 Hard");
+      if (ch.feeling === "blank") reasons.push("😵 Totally Blank");
+      if (ch.solved === "none") reasons.push("❌ Couldn't Solve");
+      else if (ch.solved === "partial") reasons.push("🟡 Partial");
+      if (ch.confidence === "confused") reasons.push("❓ Still Confused");
+      else if (ch.confidence === "unsure") reasons.push("😬 Might Forget");
+      if (ch.blocker && blockerLabels[ch.blocker]) reasons.push(blockerLabels[ch.blocker]);
+      if (ch.retry) reasons.push("🔁 Retry Later");
+
+      const needsRev = ch.feeling === "hard" || ch.feeling === "blank" || ch.solved === "none"
+        || ch.confidence === "confused" || ch.confidence === "unsure" || ch.retry;
+      if (needsRev) {
+        reviseList.push({ q, qIdx, ch, reasons });
       }
     });
 
@@ -309,8 +360,9 @@
       estimated: Math.round(est * 10) / 10,
       checked,
       total: (paper.questions || []).length,
-      easy, medium, hard,
+      easy, medium, hard, blank,
       full, partial, none,
+      sure, mostly, unsure, confused, retryCount,
       reviseList
     };
   }
@@ -788,7 +840,7 @@
       <div class="view-enter">
         <div class="page-head">
           <h1>📝 ${esc(subj.short)} — Solve Papers (No Typing!)</h1>
-          <p>Solve in your notebook or mentally, one question at a time, then self-check in 2 taps.</p>
+          <p>Solve in your notebook or mentally, grab a small hint if stuck, then self-check your confidence &amp; weak spots.</p>
         </div>
 
         <div class="segmented" role="tablist">
@@ -863,9 +915,75 @@
     if (state.activeQIdx >= qs.length) state.activeQIdx = 0;
     const q = qs[state.activeQIdx];
     const pChecks = state.paperChecks[paper.id] || {};
-    const ch = pChecks[q.id] || { revealed: false, feeling: null, solved: null };
+    const ch = Object.assign({
+      revealed: false,
+      hintShown: false,
+      feeling: null,
+      solved: null,
+      confidence: null,
+      blocker: null,
+      inlineExplain: false,
+      retry: false
+    }, pChecks[q.id]);
     const rules = (window.MSBTE_DATA.meta.paperFormat && window.MSBTE_DATA.meta.paperFormat.rules) || {};
-    const needsRescue = ch.feeling === "hard" || ch.solved === "none";
+    const linkedTopic = q.topicId ? findTopic(subj, q.topicId) : null;
+
+    const showBlockerPrompt =
+      ch.feeling === "medium" || ch.feeling === "hard" || ch.feeling === "blank" ||
+      ch.solved === "partial" || ch.solved === "none" ||
+      ch.confidence === "unsure" || ch.confidence === "confused";
+
+    const needsRescue =
+      ch.feeling === "hard" || ch.feeling === "blank" ||
+      ch.solved === "none" || ch.solved === "partial" ||
+      ch.confidence === "unsure" || ch.confidence === "confused" ||
+      !!ch.blocker || !!ch.retry;
+
+    const isMastered =
+      ch.solved === "full" && ch.confidence === "sure" &&
+      (ch.feeling === "easy" || ch.feeling === "medium") && !ch.retry;
+
+    const coachMessages = {
+      concept: {
+        title: "Let's clear the concept in 60 seconds",
+        body: "Don't memorize blindly — open the simple 10th-grade analogy below or watch the matched lecture clip to make it click."
+      },
+      formula: {
+        title: "Formula / Diagram Lock-In Tip",
+        body: "Write the formula or rough diagram twice in your notebook right now — MSBTE gives up to half the marks for a neat labeled diagram or formula."
+      },
+      writing: {
+        title: "MSBTE Marks-to-Points Formula",
+        body: `This is a ${q.marks}-mark question: write ${q.marks} crisp, underlined bullet points${q.marks >= 4 ? " + 1 neat diagram or example" : ""}. No long essays needed!`
+      },
+      revision: {
+        title: "Smart catch — save it for a quick retry!",
+        body: "Mark this question for Retry Later so it appears at the top of your Paper Summary before exam day."
+      }
+    };
+
+    const coachMsg = coachMessages[ch.blocker] || (
+      ch.confidence === "confused" || ch.feeling === "blank"
+        ? {
+            title: "Still confused? Zero stress — let's break it down simply",
+            body: "This topic is flagged in your Weak Areas. Use the 10th-grade analogy right here or watch the matched video before moving on."
+          }
+        : ch.confidence === "unsure"
+          ? {
+              title: "Might forget in the exam? Lock it in now",
+              body: "Save this to your Retry Queue or glance at the visual diagram once more so it sticks."
+            }
+          : {
+              title: "Flagged for gentle revision — totally okay!",
+              body: "Spotting tricky questions now is how you turn weak areas into guaranteed exam marks. Pick a quick fix below:"
+            }
+    );
+
+    const hintCue = linkedTopic && linkedTopic.analogy
+      ? linkedTopic.analogy
+      : q.diagramTip
+        ? `Think visually: ${q.diagramTip}`
+        : (q.answer && q.answer[0] ? `Starter clue: ${q.answer[0].slice(0, 72)}…` : "Try breaking your answer into 1 clear point per mark.");
 
     app.innerHTML = `
       <div class="view-enter focus-col">
@@ -880,10 +998,10 @@
             const ic = pChecks[item.id] || {};
             let cls = "";
             if (i === state.activeQIdx) cls = "active";
+            else if (ic.solved === "none" || ic.feeling === "blank" || ic.confidence === "confused") cls = "checked-none";
+            else if (ic.solved === "partial" || ic.confidence === "unsure" || ic.retry) cls = "checked-partial";
             else if (ic.solved === "full") cls = "checked-full";
-            else if (ic.solved === "partial") cls = "checked-partial";
-            else if (ic.solved === "none") cls = "checked-none";
-            return `<button type="button" class="q-dot ${cls}" data-q-idx="${i}">${esc(item.label.replace(/^Q\./, ""))}</button>`;
+            return `<button type="button" class="q-dot ${cls}" data-q-idx="${i}" title="${esc(item.label)}${ic.retry ? " (Marked for Retry)" : ""}">${esc(item.label.replace(/^Q\./, ""))}${ic.retry ? " 🔁" : ""}</button>`;
           }).join("")}
         </div>
 
@@ -892,6 +1010,7 @@
             <span class="badge badge-marks">${esc(q.label)}</span>
             <span class="badge badge-imp">${esc(q.marks)} Marks</span>
             <span class="badge badge-unit">${esc(q.unit || "")}</span>
+            ${ch.retry ? `<span class="badge badge-retry">🔁 Retry Later</span>` : ""}
           </div>
 
           ${rules[q.qGroup] ? `<div class="rule-note">📌 ${esc(q.qGroup)}: ${esc(rules[q.qGroup])}</div>` : ""}
@@ -900,11 +1019,26 @@
           ${q.table ? renderMiniTable(q.table) : ""}
 
           ${!ch.revealed ? `
-            <div style="margin-top:24px;">
+            <div class="pre-reveal-actions">
               <button type="button" class="btn btn-primary" id="revealAnsBtn">
-                I'm Done — Show Key Points
+                ✅ I'm Done — Show Key Points
+              </button>
+              <button type="button" class="btn" id="toggleHintBtn">
+                💡 ${ch.hintShown ? "Hide Hint" : "Need a Small Hint"}
+              </button>
+              <button type="button" class="btn btn-soft-danger" id="stuckRevealBtn">
+                😵 Finding It Difficult — Show Answer &amp; Help Me
               </button>
             </div>
+
+            ${ch.hintShown ? `
+              <div class="hint-drawer">
+                <div class="hint-drawer-title">💡 Gentle Hint (No full answer spoiler)</div>
+                <p>${esc(hintCue)}</p>
+                ${q.diagramTip && linkedTopic && linkedTopic.analogy ? `<small>🖊️ <strong>Visual Clue:</strong> ${esc(q.diagramTip)}</small>` : ""}
+                ${linkedTopic && linkedTopic.tip ? `<small>⚡ <strong>Exam Tip:</strong> ${esc(linkedTopic.tip)}</small>` : ""}
+              </div>
+            ` : ""}
           ` : `
             <div class="answer-reveal-box">
               <h4>Simple MSBTE Exam-Ready Key Points</h4>
@@ -923,8 +1057,10 @@
                   <button type="button" class="tap-btn ${ch.feeling === "easy" ? "sel-easy" : ""}" data-feel="easy">😌 Easy</button>
                   <button type="button" class="tap-btn ${ch.feeling === "medium" ? "sel-medium" : ""}" data-feel="medium">🤔 Medium</button>
                   <button type="button" class="tap-btn ${ch.feeling === "hard" ? "sel-hard" : ""}" data-feel="hard">😰 Hard</button>
+                  <button type="button" class="tap-btn ${ch.feeling === "blank" ? "sel-hard" : ""}" data-feel="blank">😵 Totally Blank</button>
                 </div>
               </div>
+
               <div class="self-check-group">
                 <p>2. Did you solve it &amp; how well?</p>
                 <div class="tap-row">
@@ -933,16 +1069,60 @@
                   <button type="button" class="tap-btn ${ch.solved === "none" ? "sel-none" : ""}" data-solve="none">❌ Couldn't Solve</button>
                 </div>
               </div>
+
+              <div class="self-check-group">
+                <p>3. Are you sure about this question if it comes in the exam?</p>
+                <div class="tap-row">
+                  <button type="button" class="tap-btn ${ch.confidence === "sure" ? "sel-easy" : ""}" data-conf="sure">💯 100% Sure</button>
+                  <button type="button" class="tap-btn ${ch.confidence === "mostly" ? "sel-info" : ""}" data-conf="mostly">🤞 Mostly Sure</button>
+                  <button type="button" class="tap-btn ${ch.confidence === "unsure" ? "sel-medium" : ""}" data-conf="unsure">😬 Might Forget</button>
+                  <button type="button" class="tap-btn ${ch.confidence === "confused" ? "sel-hard" : ""}" data-conf="confused">❓ Still Confused</button>
+                </div>
+              </div>
+
+              ${showBlockerPrompt ? `
+                <div class="self-check-group self-check-followup">
+                  <p>4. What made it difficult? <span class="subtle-hint">(Pick one for tailored help)</span></p>
+                  <div class="tap-row">
+                    <button type="button" class="tap-btn ${ch.blocker === "concept" ? "sel-info" : ""}" data-blocker="concept">🧠 Concept isn't clear</button>
+                    <button type="button" class="tap-btn ${ch.blocker === "formula" ? "sel-info" : ""}" data-blocker="formula">📐 Forgot formula / diagram</button>
+                    <button type="button" class="tap-btn ${ch.blocker === "writing" ? "sel-info" : ""}" data-blocker="writing">✍️ Unsure how to write points</button>
+                    <button type="button" class="tap-btn ${ch.blocker === "revision" ? "sel-info" : ""}" data-blocker="revision">🔁 Just need quick revision</button>
+                  </div>
+                </div>
+              ` : ""}
             </div>
 
+            ${isMastered ? `
+              <div class="mastered-card">
+                <strong>🌟 Locked in! You're exam-ready on this question.</strong>
+                <span>Great confidence — move on to the next question to keep your momentum going.</span>
+              </div>
+            ` : ""}
+
             ${needsRescue ? `
-              <div class="rescue-card">
-                <strong>Flagged for gentle revision — totally okay!</strong>
-                <p>This topic is added to your Weak Areas so you won't miss it before the exam.</p>
+              <div class="rescue-card ${ch.confidence === "unsure" && ch.feeling !== "hard" && ch.feeling !== "blank" && ch.solved !== "none" ? "rescue-gentle" : ""}">
+                <strong>${esc(coachMsg.title)}</strong>
+                <p>${esc(coachMsg.body)}</p>
                 <div class="rescue-actions">
-                  ${q.topicId ? `<button type="button" class="btn btn-primary btn-sm" id="relearnBtn">Re-learn Simply (2 min)</button>` : ""}
-                  ${q.video && q.video.url ? `<a class="btn btn-video btn-sm" href="${esc(q.video.url)}" target="_blank" rel="noopener">Watch Exact Fix Video ▶</a>` : ""}
+                  ${linkedTopic ? `<button type="button" class="btn btn-sm btn-analogy" id="inlineExplainBtn">💡 ${ch.inlineExplain ? "Hide" : "Show"} Simple 10th-Grade Explanation</button>` : ""}
+                  ${q.topicId ? `<button type="button" class="btn btn-primary btn-sm" id="relearnBtn">📖 Re-learn Full Card (2 min)</button>` : ""}
+                  ${q.video && q.video.url ? `<a class="btn btn-video btn-sm" href="${esc(q.video.url)}" target="_blank" rel="noopener">▶ Watch Exact Fix Video</a>` : ""}
+                  <button type="button" class="btn btn-sm ${ch.retry ? "btn-retry-active" : ""}" id="toggleRetryBtn">
+                    ${ch.retry ? "✅ Marked for Retry" : "🔁 Mark for Retry Later"}
+                  </button>
                 </div>
+
+                ${ch.inlineExplain && linkedTopic ? `
+                  <div class="inline-learn-box">
+                    <div class="analogy-box" style="margin:0 0 12px;">
+                      <div class="analogy-label">💡 10th-Grade Real-Life Analogy — ${esc(linkedTopic.title)}</div>
+                      <p>${esc(linkedTopic.analogy || "")}</p>
+                    </div>
+                    ${linkedTopic.svg ? `<div class="svg-stage" style="margin:10px 0;">${linkedTopic.svg}</div>` : ""}
+                    ${linkedTopic.tip ? `<div class="tip-line" style="margin:8px 0 0;">⚡ <strong>Remember for Exam:</strong> ${esc(linkedTopic.tip)}</div>` : ""}
+                  </div>
+                ` : ""}
               </div>
             ` : ""}
           `}
@@ -960,7 +1140,12 @@
 
     function updateCheck(patch) {
       if (!state.paperChecks[paper.id]) state.paperChecks[paper.id] = {};
-      state.paperChecks[paper.id][q.id] = Object.assign({ revealed: true, feeling: null, solved: null }, state.paperChecks[paper.id][q.id], patch, { ts: Date.now() });
+      state.paperChecks[paper.id][q.id] = Object.assign(
+        { revealed: false, hintShown: false, feeling: null, solved: null, confidence: null, blocker: null, inlineExplain: false, retry: false },
+        state.paperChecks[paper.id][q.id],
+        patch,
+        { ts: Date.now() }
+      );
       saveState();
       render();
     }
@@ -978,8 +1163,33 @@
     const revBtn = document.getElementById("revealAnsBtn");
     if (revBtn) revBtn.addEventListener("click", () => updateCheck({ revealed: true }));
 
+    const hintBtn = document.getElementById("toggleHintBtn");
+    if (hintBtn) hintBtn.addEventListener("click", () => updateCheck({ hintShown: !ch.hintShown }));
+
+    const stuckBtn = document.getElementById("stuckRevealBtn");
+    if (stuckBtn) stuckBtn.addEventListener("click", () => {
+      updateCheck({ revealed: true, feeling: "hard", solved: "none", confidence: "confused", inlineExplain: !!linkedTopic });
+      toast("No worries — here are the key points + simple explanation!");
+    });
+
     app.querySelectorAll("[data-feel]").forEach((b) => b.addEventListener("click", () => updateCheck({ feeling: b.dataset.feel })));
     app.querySelectorAll("[data-solve]").forEach((b) => b.addEventListener("click", () => updateCheck({ solved: b.dataset.solve })));
+    app.querySelectorAll("[data-conf]").forEach((b) => b.addEventListener("click", () => updateCheck({ confidence: b.dataset.conf })));
+    app.querySelectorAll("[data-blocker]").forEach((b) => b.addEventListener("click", () => {
+      const nextBlocker = ch.blocker === b.dataset.blocker ? null : b.dataset.blocker;
+      const autoRetry = nextBlocker === "revision" ? true : ch.retry;
+      updateCheck({ blocker: nextBlocker, retry: autoRetry });
+    }));
+
+    const inlineExpBtn = document.getElementById("inlineExplainBtn");
+    if (inlineExpBtn) inlineExpBtn.addEventListener("click", () => updateCheck({ inlineExplain: !ch.inlineExplain }));
+
+    const retryBtn = document.getElementById("toggleRetryBtn");
+    if (retryBtn) retryBtn.addEventListener("click", () => {
+      const nextRetry = !ch.retry;
+      updateCheck({ retry: nextRetry });
+      toast(nextRetry ? "Saved to your Retry Queue!" : "Removed from Retry Queue.");
+    });
 
     const relearn = document.getElementById("relearnBtn");
     if (relearn) relearn.addEventListener("click", () => switchTab("syllabus", { topicId: q.topicId }));
@@ -996,6 +1206,9 @@
 
   function renderPaperSummary(app, subj, paper) {
     const s = estimatePaperScore(paper);
+    const shakyCount = s.unsure + s.confused;
+    const hardOrBlank = s.hard + s.blank;
+
     app.innerHTML = `
       <div class="view-enter focus-col">
         <div class="card">
@@ -1011,23 +1224,34 @@
 
           <div class="stat-row">
             <div class="stat-box"><strong style="color:var(--success);">${s.full}</strong><span>Solved Fully</span></div>
-            <div class="stat-box"><strong style="color:var(--warn);">${s.partial}</strong><span>Partial</span></div>
-            <div class="stat-box"><strong style="color:var(--danger);">${s.none}</strong><span>Couldn't Solve</span></div>
-            <div class="stat-box"><strong style="color:var(--danger);">${s.hard}</strong><span>Marked Hard</span></div>
+            <div class="stat-box"><strong style="color:var(--primary);">${s.sure}</strong><span>100% Sure</span></div>
+            <div class="stat-box"><strong style="color:var(--warn);">${shakyCount}</strong><span>Unsure / Confused</span></div>
+            <div class="stat-box"><strong style="color:var(--danger);">${hardOrBlank}</strong><span>Hard / Blank</span></div>
+            <div class="stat-box"><strong style="color:var(--analogy);">${s.retryCount}</strong><span>Marked for Retry</span></div>
           </div>
 
-          <p class="section-label">Topics to Revise Next (${s.reviseList.length})</p>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-top:20px;">
+            <p class="section-label" style="margin:0;">Questions &amp; Topics to Revise Next (${s.reviseList.length})</p>
+            ${s.reviseList.length > 0 ? `<button type="button" class="btn btn-sm btn-primary" id="practiceFirstWeakBtn">🔁 Practice First Tricky Q →</button>` : ""}
+          </div>
+
           ${s.reviseList.length === 0 ? `
-            <p style="color:var(--success);font-weight:600;">Amazing! No hard or unsolved questions flagged in this paper. 🌟</p>
+            <p style="color:var(--success);font-weight:600;margin-top:12px;">Amazing! No hard, unsure, or unsolved questions flagged in this paper. 🌟</p>
           ` : `
-            <div class="status-list">
-              ${s.reviseList.map(({ q }) => `
+            <div class="status-list" style="margin-top:12px;">
+              ${s.reviseList.map(({ q, qIdx, reasons }) => `
                 <div class="status-row">
-                  <div>
+                  <div style="flex:1;min-width:200px;">
                     <strong>${esc(q.label)} (${esc(q.marks)}M)</strong>
                     <div style="font-size:0.86rem;color:var(--text-muted);">${esc(q.prompt.slice(0, 90))}${q.prompt.length > 90 ? "…" : ""}</div>
+                    ${reasons && reasons.length ? `
+                      <div class="reason-pills">
+                        ${reasons.map((r) => `<span class="reason-pill">${esc(r)}</span>`).join("")}
+                      </div>
+                    ` : ""}
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="btn btn-sm" data-jump-q="${qIdx}">Retry Q</button>
                     ${q.topicId ? `<button type="button" class="btn btn-sm btn-primary" data-rev-topic="${esc(q.topicId)}">Re-learn</button>` : ""}
                     ${q.video && q.video.url ? `<a class="btn btn-sm btn-video" href="${esc(q.video.url)}" target="_blank" rel="noopener">Watch ▶</a>` : ""}
                   </div>
@@ -1044,6 +1268,19 @@
       </div>
     `;
 
+    const firstWeakBtn = document.getElementById("practiceFirstWeakBtn");
+    if (firstWeakBtn && s.reviseList.length > 0) {
+      firstWeakBtn.addEventListener("click", () => {
+        state.activeQIdx = s.reviseList[0].qIdx;
+        state.paperSummaryMode = false;
+        saveState(); render();
+      });
+    }
+    app.querySelectorAll("[data-jump-q]").forEach((b) => b.addEventListener("click", () => {
+      state.activeQIdx = parseInt(b.dataset.jumpQ, 10);
+      state.paperSummaryMode = false;
+      saveState(); render();
+    }));
     app.querySelectorAll("[data-rev-topic]").forEach((b) => b.addEventListener("click", () => {
       switchTab("syllabus", { topicId: b.dataset.revTopic });
     }));
@@ -1143,10 +1380,18 @@
   function renderActiveQuiz(app, subj, quiz) {
     const qs = quiz.questions || [];
     const res = state.quizResults[quiz.id] || { answers: {}, score: 0, total: qs.length };
+    if (!state.quizConfidence) state.quizConfidence = {};
+    const confMap = state.quizConfidence[quiz.id] || {};
     if (state.activeQuizIdx >= qs.length) state.activeQuizIdx = 0;
     const q = qs[state.activeQuizIdx];
     const picked = res.answers[q.id];
     const answered = picked !== undefined;
+    const isRight = answered && picked === q.ans;
+    const qConf = confMap[q.id] || null;
+    const linkedTopic = q.topicId ? findTopic(subj, q.topicId) : null;
+    const showQuizFix = answered && (!isRight || qConf === "unsure");
+    const quizHintKey = `${quiz.id}::${q.id}`;
+    const showInlineAnalogy = !!sessionRevealedImps[quizHintKey];
     const allDone = Object.keys(res.answers).length === qs.length;
 
     app.innerHTML = `
@@ -1176,9 +1421,40 @@
 
           ${answered ? `
             <div class="quiz-explain">
-              <strong>${picked === q.ans ? "✅ Spot on!" : "❌ Not quite:"}</strong>
+              <strong>${isRight ? "✅ Spot on!" : "❌ Not quite:"}</strong>
               ${esc(q.explain || "")}
             </div>
+
+            <div class="self-check-panel" style="margin-top:14px;padding:14px 16px;">
+              <div class="self-check-group">
+                <p>Were you sure about this question?</p>
+                <div class="tap-row">
+                  <button type="button" class="tap-btn ${qConf === "sure" ? "sel-easy" : ""}" data-qconf="sure">💯 100% Sure</button>
+                  <button type="button" class="tap-btn ${qConf === "guess" ? "sel-info" : ""}" data-qconf="guess">🤞 Educated Guess</button>
+                  <button type="button" class="tap-btn ${qConf === "unsure" ? "sel-hard" : ""}" data-qconf="unsure">🎲 Wild Guess / Still Unsure</button>
+                </div>
+              </div>
+            </div>
+
+            ${showQuizFix ? `
+              <div class="rescue-card ${isRight ? "rescue-gentle" : ""}">
+                <strong>${isRight ? "Good honesty — let's make sure you really know it!" : "No stress — let's clear this concept in 1 minute"}</strong>
+                <p>${isRight ? "Even if a guess worked today, tapping an explanation below makes sure you nail it in the real MSBTE exam." : "This topic is flagged for quick revision so you can master it easily."}</p>
+                <div class="rescue-actions">
+                  ${linkedTopic ? `<button type="button" class="btn btn-sm btn-analogy" id="quizAnalogyBtn">💡 ${showInlineAnalogy ? "Hide" : "Show"} 10th-Grade Analogy</button>` : ""}
+                  ${q.topicId ? `<button type="button" class="btn btn-primary btn-sm" id="quizRelearnBtn">📖 Re-learn Simply (2 min)</button>` : ""}
+                  ${linkedTopic && linkedTopic.video && linkedTopic.video.url ? `<a class="btn btn-video btn-sm" href="${esc(linkedTopic.video.url)}" target="_blank" rel="noopener">▶ Watch Fix Video</a>` : ""}
+                </div>
+                ${showInlineAnalogy && linkedTopic ? `
+                  <div class="inline-learn-box">
+                    <div class="analogy-box" style="margin:0;">
+                      <div class="analogy-label">💡 10th-Grade Analogy — ${esc(linkedTopic.title)}</div>
+                      <p>${esc(linkedTopic.analogy || "")}</p>
+                    </div>
+                  </div>
+                ` : ""}
+              </div>
+            ` : ""}
           ` : ""}
 
           ${allDone ? `
@@ -1208,8 +1484,21 @@
       state.quizResults[quiz.id] = { answers, score, total: qs.length, ts: Date.now() };
       saveState(); render();
     }));
+    app.querySelectorAll("[data-qconf]").forEach((b) => b.addEventListener("click", () => {
+      if (!state.quizConfidence[quiz.id]) state.quizConfidence[quiz.id] = {};
+      state.quizConfidence[quiz.id][q.id] = b.dataset.qconf;
+      saveState(); render();
+    }));
+    const qAnaBtn = document.getElementById("quizAnalogyBtn");
+    if (qAnaBtn) qAnaBtn.addEventListener("click", () => {
+      sessionRevealedImps[quizHintKey] = !sessionRevealedImps[quizHintKey];
+      render();
+    });
+    const qRelearnBtn = document.getElementById("quizRelearnBtn");
+    if (qRelearnBtn) qRelearnBtn.addEventListener("click", () => switchTab("syllabus", { topicId: q.topicId }));
     document.getElementById("resetQzBtn").addEventListener("click", () => {
       delete state.quizResults[quiz.id];
+      if (state.quizConfidence) delete state.quizConfidence[quiz.id];
       state.activeQuizIdx = 0;
       saveState(); render();
     });
