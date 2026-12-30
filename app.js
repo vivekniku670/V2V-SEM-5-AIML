@@ -902,74 +902,109 @@
     const allImps = (subj && subj.imps) || [];
     const doneMap = (subj && state.impDone[subj.code]) || {};
 
+    const isImpRepeat = (im) => {
+      if (im.isRepeat === true) return true;
+      return (im.tags || []).some((tg) => String(tg).toLowerCase().includes("repeat"));
+    };
+
+    const repeatCount = allImps.filter(isImpRepeat).length;
+    const revisedCount = allImps.filter((im) => !!doneMap[im.id]).length;
+
     const units = ["ALL"].concat((subj.units || []).map((u) => u.id));
     const marksList = ["ALL", "2", "4", "6"];
-    const tagSet = new Set(["ALL"]);
-    allImps.forEach((im) => (im.tags || []).forEach((t) => tagSet.add(t)));
+    if (!["ALL", "REPEAT", "TODO"].includes(state.impFilterTag)) state.impFilterTag = "ALL";
 
     const filtered = allImps.filter((im) => {
       if (state.impFilterUnit !== "ALL" && im.unit !== state.impFilterUnit) return false;
       if (state.impFilterMarks !== "ALL" && String(im.marks) !== state.impFilterMarks) return false;
-      if (state.impFilterTag !== "ALL" && !(im.tags || []).includes(state.impFilterTag)) return false;
+      if (state.impFilterTag === "REPEAT" && !isImpRepeat(im)) return false;
+      if (state.impFilterTag === "TODO" && !!doneMap[im.id]) return false;
       return true;
     });
 
     app.innerHTML = `
-      <div class="view-enter focus-col">
-        <div class="page-head">
-          <h1>🔥 ${esc(subj.short)} — Super 25 IMP Vault</h1>
-          <p>Tap any question to reveal simple bulleted answers. Showing ${filtered.length} of ${allImps.length} high-yield questions.</p>
+      <div class="view-enter imp-shell">
+        <div class="page-head" style="display:flex;justify-content:space-between;align-items:flex-end;gap:14px;flex-wrap:wrap;">
+          <div>
+            <h1>🔥 ${esc(subj.short)} — Super 25 &amp; Repeated Exam Questions</h1>
+            <p>Full verified question bank with confirmed exam repeats at the top. Showing <strong>${filtered.length}</strong> of ${allImps.length} questions.</p>
+          </div>
+          <div class="imp-stat-strip">
+            <span class="imp-stat"><strong>${allImps.length}</strong> Total IMPs</span>
+            <span class="imp-stat imp-stat-hot"><strong>🔁 ${repeatCount}</strong> Confirmed Repeats</span>
+            <span class="imp-stat"><strong>${revisedCount}/${allImps.length}</strong> Revised</span>
+          </div>
         </div>
 
-        <div class="pill-strip">
-          ${units.map((u) => `<button type="button" class="pill ${state.impFilterUnit === u ? "active" : ""}" data-imp-unit="${esc(u)}">${u === "ALL" ? "All Units" : esc(u)}</button>`).join("")}
-        </div>
-        <div class="pill-strip">
-          ${marksList.map((m) => `<button type="button" class="pill ${state.impFilterMarks === m ? "active" : ""}" data-imp-marks="${esc(m)}">${m === "ALL" ? "All Marks" : `${m} Marks`}</button>`).join("")}
-        </div>
-        <div class="pill-strip">
-          ${Array.from(tagSet).map((tg) => `<button type="button" class="pill ${state.impFilterTag === tg ? "active" : ""}" data-imp-tag="${esc(tg)}">${tg === "ALL" ? "All Tags" : esc(tg)}</button>`).join("")}
+        <div class="imp-filter-bar">
+          <div class="pill-strip" style="margin:0;">
+            <button type="button" class="pill ${state.impFilterTag === "ALL" ? "active" : ""}" data-imp-tag="ALL">All Questions (${allImps.length})</button>
+            <button type="button" class="pill ${state.impFilterTag === "REPEAT" ? "active" : ""}" data-imp-tag="REPEAT">🔁 Repeated Only (${repeatCount})</button>
+            <button type="button" class="pill ${state.impFilterTag === "TODO" ? "active" : ""}" data-imp-tag="TODO">📌 Not Revised (${allImps.length - revisedCount})</button>
+          </div>
+          <div class="pill-strip" style="margin:0;">
+            ${units.map((u) => `<button type="button" class="pill ${state.impFilterUnit === u ? "active" : ""}" data-imp-unit="${esc(u)}">${u === "ALL" ? "All Units" : esc(u)}</button>`).join("")}
+          </div>
+          <div class="pill-strip" style="margin:0;">
+            ${marksList.map((m) => `<button type="button" class="pill ${state.impFilterMarks === m ? "active" : ""}" data-imp-marks="${esc(m)}">${m === "ALL" ? "All Marks" : `${m} Marks`}</button>`).join("")}
+          </div>
         </div>
 
         ${filtered.length === 0 ? `
-          <div class="card empty-state"><h3>No matching IMP questions</h3><p>Try clearing one of the filter pills above.</p></div>
-        ` : filtered.map((im) => {
-          const open = !!sessionRevealedImps[im.id];
-          const revised = !!doneMap[im.id];
-          return `
-            <div class="card card-compact">
-              <div class="badges-row">
-                <span class="badge badge-unit">${esc(im.unit)}</span>
-                <span class="badge badge-marks">${esc(im.marks)} Marks</span>
-                ${(im.tags || []).map((tg) => `<span class="badge ${tg.toLowerCase().includes("repeat") ? "badge-repeat" : "badge-imp"}">${esc(tg)}</span>`).join("")}
-                ${revised ? `<span class="badge badge-ok">✓ Revised</span>` : ""}
-              </div>
-              <p class="question-prompt" style="font-size:1.06rem;margin-bottom:14px;">${esc(im.question)}</p>
-              <div style="display:flex;flex-wrap:wrap;gap:8px;">
-                <button type="button" class="btn btn-sm ${open ? "btn-ghost" : "btn-primary"}" data-toggle-imp="${esc(im.id)}">
-                  ${open ? "Hide Answer" : "Show Simple Answer"}
-                </button>
-                <button type="button" class="btn btn-sm ${revised ? "btn-success-soft" : ""}" data-mark-imp="${esc(im.id)}">
-                  ${revised ? "✓ Revised" : "Mark Revised"}
-                </button>
-                ${im.topicId ? `<button type="button" class="btn btn-sm btn-ghost" data-jump-topic="${esc(im.topicId)}">📖 Open Lesson</button>` : ""}
-              </div>
+          <div class="empty-state" style="padding:36px 0;"><h3>No matching questions</h3><p>Try clearing one of the filters above.</p></div>
+        ` : `
+          <div class="imp-list">
+            ${filtered.map((im, idx) => {
+              const open = !!sessionRevealedImps[im.id];
+              const revised = !!doneMap[im.id];
+              const rep = isImpRepeat(im);
+              const linkedTopic = im.topicId ? findTopic(subj, im.topicId) : null;
+              return `
+                <article class="imp-row ${rep ? "is-repeat" : ""} ${revised ? "is-revised" : ""}">
+                  <div class="imp-row-top">
+                    <span class="imp-num">#${String(idx + 1).padStart(2, "0")}</span>
+                    <div class="badges-row" style="margin:0;">
+                      <span class="badge badge-unit">${esc(im.unit)}</span>
+                      <span class="badge badge-marks">${esc(im.marks)} Marks</span>
+                      ${(im.tags || []).map((tg) => `<span class="badge ${String(tg).toLowerCase().includes("repeat") ? "badge-repeat" : "badge-imp"}">${esc(tg)}</span>`).join("")}
+                      ${revised ? `<span class="badge badge-ok">✓ Revised</span>` : ""}
+                    </div>
+                  </div>
+                  ${im.repeatInfo ? `<div class="imp-repeat-note">${rep ? "🔁" : "📌"} ${esc(im.repeatInfo)}</div>` : ""}
+                  <p class="imp-question">${esc(im.question)}</p>
+                  <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                    <button type="button" class="btn btn-sm ${open ? "btn-ghost" : "btn-primary"}" data-toggle-imp="${esc(im.id)}">
+                      ${open ? "Hide Answer" : "Show Simple Answer"}
+                    </button>
+                    <button type="button" class="btn btn-sm ${revised ? "btn-success-soft" : ""}" data-mark-imp="${esc(im.id)}">
+                      ${revised ? "✓ Revised" : "Mark Revised"}
+                    </button>
+                    ${im.topicId ? `<button type="button" class="btn btn-sm btn-ghost" data-jump-topic="${esc(im.topicId)}">📖 Open Lesson</button>` : ""}
+                  </div>
 
-              ${open ? `
-                <div class="answer-reveal-box">
-                  <h4>Simple Exam-Ready Points</h4>
-                  <ul class="simple-bullets" style="margin-bottom:10px;">
-                    ${(im.answer || []).map((a) => `<li><span>${esc(a)}</span></li>`).join("")}
-                  </ul>
-                  ${im.formula ? `<div class="formula-chip">${esc(im.formula)}</div>` : ""}
-                  ${im.code ? `<div class="code-block">${esc(im.code)}</div>` : ""}
-                  ${im.diagramTip ? `<div class="tip-line" style="margin-bottom:12px;">🖊️ <strong>Diagram Tip:</strong> ${esc(im.diagramTip)}</div>` : ""}
-                  ${renderVideoStrip(im.video, "Need a quick explanation?")}
-                </div>
-              ` : ""}
-            </div>
-          `;
-        }).join("")}
+                  ${open ? `
+                    <div class="answer-reveal-box">
+                      <h4>Simple Exam-Ready Points</h4>
+                      <ul class="simple-bullets" style="margin-bottom:10px;">
+                        ${(im.answer || []).map((a) => `<li><span>${esc(a)}</span></li>`).join("")}
+                      </ul>
+                      ${im.formula ? `<div class="formula-chip">${esc(im.formula)}</div>` : ""}
+                      ${im.code ? `<div class="code-block">${esc(im.code)}</div>` : ""}
+                      ${im.diagramTip ? `<div class="tip-line" style="margin-bottom:10px;">🖊️ <strong>Diagram Tip:</strong> ${esc(im.diagramTip)}</div>` : ""}
+                      ${linkedTopic && linkedTopic.deep && linkedTopic.deep.dailyLife ? `
+                        <div class="editorial-callout" style="margin:10px 0 12px;">
+                          <div class="editorial-callout-label">🏡 Easy Daily-Life Example</div>
+                          <p>${esc(linkedTopic.deep.dailyLife)}</p>
+                        </div>
+                      ` : ""}
+                      ${renderVideoStrip(im.video, "Need a quick video explanation?")}
+                    </div>
+                  ` : ""}
+                </article>
+              `;
+            }).join("")}
+          </div>
+        `}
       </div>
     `;
 
